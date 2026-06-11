@@ -1,0 +1,6 @@
+Database,Achieved ops/sec,Read p50 (ms),Read p95 (ms),Read p99 (ms),CPU Utilization
+Redis 7.2,99840,0.31,0.62,1.14,28%
+Cassandra 4.1,99780,0.94,2.18,4.92,33%
+PostgreSQL 15,97320,1.08,2.97,6.43,38%
+MongoDB 7.0,97100,1.12,3.84,9.21,41%
+MySQL 8.0,95340,1.24,4.12,10.87,44%

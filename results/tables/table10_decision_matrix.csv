@@ -1,0 +1,8 @@
+Requirement,PostgreSQL,MySQL,MongoDB,Cassandra,Redis
+Complex ad-hoc queries,5,4,3,1,1
+Write throughput (scale),2,2,3,5,5
+Read throughput (PK-based),4,4,4,5,5
+Schema flexibility,2,2,5,4,5
+Horizontal write scale,2,2,4,5,5
+Operational maturity,5,5,4,3,4
+Multi-entity transactions,5,5,4,2,2

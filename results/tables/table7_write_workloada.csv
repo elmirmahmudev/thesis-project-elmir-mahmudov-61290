@@ -1,0 +1,6 @@
+Database,Max ops/sec,Write p50 (ms),Write p95 (ms),Write p99 (ms),Write p99.9 (ms)
+Redis 7.2,210000,0.19,0.44,0.91,2.14
+Cassandra 4.1,185000,0.72,1.83,3.41,8.92
+MongoDB 7.0,68000,2.14,8.76,21.43,58.21
+PostgreSQL 15,61000,2.38,7.92,18.84,47.33
+MySQL 8.0,54000,2.87,11.21,28.66,71.44

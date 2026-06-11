@@ -1,0 +1,135 @@
+{
+  "_comment": "APPENDIX G — Schema Transformation Map (PostgreSQL → MongoDB)",
+  "_thesis_ref": "Chapter 3.4 — Schema Transformation Strategies",
+  "_strategy": "Embedding vs. Referencing — document-centric denormalization for e-commerce domain",
+ 
+  "tables": {
+    "customers": {
+      "target_collection": "customers",
+      "pk_column": "customer_id",
+      "mongo_id": "_id",
+      "strategy": "top_level_document",
+      "field_mappings": {
+        "customer_id":    { "mongo_field": "_id",            "type": "integer" },
+        "name":           { "mongo_field": "name",           "type": "string" },
+        "email":          { "mongo_field": "email",          "type": "string" },
+        "country":        { "mongo_field": "country",        "type": "string" },
+        "created_at":     { "mongo_field": "created_at",     "type": "datetime" },
+        "lifetime_spend": { "mongo_field": "lifetime_spend", "type": "decimal",
+                            "_note": "Aggregated from orders.total_amount; computed during snapshot" }
+      },
+      "indexes": [
+        { "fields": { "email": 1 },          "unique": true },
+        { "fields": { "country": 1 },        "unique": false },
+        { "fields": { "lifetime_spend": -1}, "unique": false }
+      ]
+    },
+ 
+    "orders": {
+      "target_collection": "orders",
+      "pk_column": "order_id",
+      "mongo_id": "_id",
+      "strategy": "separate_collection_with_reference",
+      "_note": "Referenced from customers via customer_id. Items embedded as array.",
+      "field_mappings": {
+        "order_id":     { "mongo_field": "_id",          "type": "integer" },
+        "customer_id":  { "mongo_field": "customer_id",  "type": "integer",
+                          "_ref": "customers._id" },
+        "order_date":   { "mongo_field": "order_date",   "type": "datetime" },
+        "status":       { "mongo_field": "status",       "type": "string",
+                          "_enum": ["pending","processing","shipped","delivered","cancelled"] },
+        "total_amount": { "mongo_field": "total_amount", "type": "decimal" }
+      },
+      "embedded_arrays": {
+        "items": {
+          "source_table": "order_items",
+          "join_key": "order_id",
+          "_note": "Embedded during CDC sink transformation and snapshot denormalization pass"
+        }
+      },
+      "indexes": [
+        { "fields": { "customer_id": 1, "order_date": -1 }, "unique": false },
+        { "fields": { "order_date": -1 },                   "unique": false },
+        { "fields": { "status": 1 },                        "unique": false }
+      ]
+    },
+ 
+    "order_items": {
+      "target_collection": "order_items",
+      "pk_column": "order_item_id",
+      "mongo_id": "order_item_id",
+      "strategy": "embedded_in_parent_plus_standalone",
+      "_note": "Stored both as standalone docs (for CDC updates) and embedded in orders.items array",
+      "field_mappings": {
+        "order_item_id": { "mongo_field": "order_item_id", "type": "integer" },
+        "order_id":      { "mongo_field": "order_id",      "type": "integer" },
+        "product_id":    { "mongo_field": "product_id",    "type": "integer",
+                           "_ref": "products._id" },
+        "quantity":      { "mongo_field": "quantity",      "type": "integer" },
+        "unit_price":    { "mongo_field": "unit_price",    "type": "decimal" },
+        "line_total":    { "mongo_field": "line_total",    "type": "decimal",
+                           "_computed": "quantity * unit_price" }
+      }
+    },
+ 
+    "products": {
+      "target_collection": "products",
+      "pk_column": "product_id",
+      "mongo_id": "_id",
+      "strategy": "top_level_document_with_embedded_reviews",
+      "field_mappings": {
+        "product_id":   { "mongo_field": "_id",          "type": "integer" },
+        "product_name": { "mongo_field": "name",         "type": "string" },
+        "category":     { "mongo_field": "category",     "type": "string" },
+        "price":        { "mongo_field": "price",        "type": "decimal" },
+        "stock_qty":    { "mongo_field": "stock_qty",    "type": "integer" }
+      },
+      "embedded_arrays": {
+        "reviews": {
+          "source_table": "reviews",
+          "join_key": "product_id",
+          "_note": "Embed up to 50 most recent reviews; older reviews remain in standalone collection"
+        }
+      },
+      "indexes": [
+        { "fields": { "category": 1 },        "unique": false },
+        { "fields": { "price": 1 },           "unique": false },
+        { "fields": { "name": "text" },       "unique": false, "_type": "text_search" }
+      ]
+    },
+ 
+    "reviews": {
+      "target_collection": "reviews",
+      "pk_column": "review_id",
+      "mongo_id": "review_id",
+      "strategy": "standalone_plus_embedded_in_products",
+      "field_mappings": {
+        "review_id":   { "mongo_field": "review_id",   "type": "integer" },
+        "product_id":  { "mongo_field": "product_id",  "type": "integer" },
+        "customer_id": { "mongo_field": "customer_id", "type": "integer" },
+        "rating":      { "mongo_field": "rating",      "type": "integer",
+                         "_constraint": "1..5" },
+        "review_body": { "mongo_field": "body",        "type": "string" },
+        "created_at":  { "mongo_field": "created_at",  "type": "datetime" }
+      },
+      "indexes": [
+        { "fields": { "product_id": 1, "created_at": -1 }, "unique": false },
+        { "fields": { "customer_id": 1 },                  "unique": false }
+      ]
+    }
+  },
+ 
+  "global_type_mappings": {
+    "integer":          "int32",
+    "bigint":           "int64",
+    "decimal":          "double",
+    "numeric":          "double",
+    "character varying":"string",
+    "text":             "string",
+    "boolean":          "bool",
+    "timestamp":        "date",
+    "timestamptz":      "date",
+    "uuid":             "string",
+    "jsonb":            "document"
+  }
+}
